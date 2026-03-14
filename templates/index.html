@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Review Sentiment Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎬 Movie Review Sentiment Analyzer</h1>
+            <p class="subtitle">AI-powered analysis with explainable predictions</p>
+        </div>
+
+        <!-- Movie Selection Section -->
+        <div class="section movie-section">
+            <h2>Select a Movie</h2>
+            <div class="form-group">
+                <label for="movieSelect">Choose from Bollywood movies:</label>
+                <select id="movieSelect" class="dropdown">
+                    <option value="">-- Select a movie --</option>
+                    {% for movie in movies %}
+                    <option value="{{ loop.index0 }}">{{ movie.title }} ({{ movie.year }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Movie Info Display -->
+            <div class="movie-info" id="movieInfo" style="display: none;">
+                <div class="info-card">
+                    <h3 id="movieTitle"></h3>
+                    <p><strong>Year:</strong> <span id="movieYear"></span></p>
+                    <p><strong>Rating:</strong> <span id="movieRating"></span> ⭐</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Review Input Section -->
+        <div class="section review-section">
+            <h2>Enter Your Review</h2>
+            <div class="form-group">
+                <label for="reviewText">Write your movie review:</label>
+                <textarea 
+                    id="reviewText" 
+                    class="textarea"
+                    placeholder="Share your thoughts about the movie... (at least 10 characters)"
+                    rows="5"
+                ></textarea>
+            </div>
+            
+            <button id="predictButton" class="btn btn-primary">
+                Analyze Sentiment
+            </button>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+            <div class="spinner"></div>
+            <p>Analyzing your review...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsContainer" style="display: none;">
+            
+            <!-- Sentiment Prediction Card -->
+            <div class="section result-section">
+                <h2>Sentiment Prediction</h2>
+                <div class="sentiment-card" id="sentimentCard">
+                    <div id="sentimentDisplay"></div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill"></div>
+                    </div>
+                    <p id="confidenceText"></p>
+                </div>
+            </div>
+
+            <!-- Word Analysis Section -->
+            <div class="section analysis-section">
+                <h2>Word Sentiment Analysis</h2>
+                
+                <div class="word-stats">
+                    <div class="stat">
+                        <span class="stat-number" id="positiveCount">0</span>
+                        <span class="stat-label">Positive Words</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number" id="negativeCount">0</span>
+                        <span class="stat-label">Negative Words</span>
+                    </div>
+                </div>
+
+                <div class="word-lists">
+                    <div class="word-list positive-list">
+                        <h4>😊 Positive Words Found:</h4>
+                        <div id="positiveWordsList" class="words-container"></div>
+                    </div>
+                    <div class="word-list negative-list">
+                        <h4>😞 Negative Words Found:</h4>
+                        <div id="negativeWordsList" class="words-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Highlighted Text Section -->
+            <div class="section highlight-section">
+                <h2>Highlighted Review</h2>
+                <div class="highlighted-review" id="highlightedReview"></div>
+                <div class="legend">
+                    <span class="legend-item">
+                        <span class="positive-word">Positive</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="negative-word">Negative</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="neutral-word">Neutral</span>
+                    </span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message" style="display: none;"></div>
+
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <!-- Analytics (optional) -->
+    <footer class="footer">
+        <p>Made with ❤️ | Powered by Machine Learning</p>
+    </footer>
+
+</body>
+</html>

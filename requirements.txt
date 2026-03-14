@@ -1,0 +1,21 @@
+# ===== PROJECT DEPENDENCIES =====
+# All required Python packages for the Sentiment Analysis System
+
+# Data Processing
+pandas
+numpy
+
+# Machine Learning
+scikit-learn
+nltk
+
+# Web Framework
+Flask
+Werkzeug
+
+# Data Visualization (optional, for future analytics)
+matplotlib
+seaborn
+
+# WSGI Server for production (optional)
+# gunicorn==21.2.0
