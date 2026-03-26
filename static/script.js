@@ -1,321 +1,207 @@
-// ===== SENTIMENT ANALYSIS JAVASCRIPT ===== 
-// This file handles user interactions and API calls
+// SENTIMENT ANALYSIS JAVASCRIPT
 
-// DOM Elements
-const movieSelect = document.getElementById('movieSelect');
 const reviewText = document.getElementById('reviewText');
 const predictButton = document.getElementById('predictButton');
+const clearButton = document.getElementById('clearButton');
 const loadingSpinner = document.getElementById('loadingSpinner');
 const resultsContainer = document.getElementById('resultsContainer');
 const errorMessage = document.getElementById('errorMessage');
-const movieInfo = document.getElementById('movieInfo');
+const sentimentCard = document.getElementById('sentimentCard');
+const sentimentIcon = document.getElementById('sentimentIcon');
+const sentimentBadge = document.getElementById('sentimentBadge');
+const confidenceRing = document.getElementById('confidenceRing');
+const confidenceValue = document.getElementById('confidenceValue');
+const summaryText = document.getElementById('summaryText');
+const highlightedReview = document.getElementById('highlightedReview');
+const sampleButtons = document.querySelectorAll('.sample-btn');
 
+const samples = [
+    "This movie was absolutely fantastic with brilliant acting and an engaging story.",
+    "This movie was terrible, boring, and a complete waste of time.",
+    "The acting was amazing but the story was boring."
+];
 
-// ===== EVENT LISTENERS =====
+function setButtonState(isLoading) {
+    predictButton.disabled = isLoading;
+    clearButton.disabled = isLoading;
 
-// Movie selection changed
-movieSelect.addEventListener('change', function() {
-    const movieId = this.value;
-    
-    if (movieId) {
-        // Load and display movie details
-        loadMovieDetails(movieId);
+    if (isLoading) {
+        predictButton.classList.add('btn-loading');
+        predictButton.innerHTML = '<span class="btn-icon">⏳</span> Analyzing…';
     } else {
-        // Hide movie info if no movie selected
-        movieInfo.style.display = 'none';
+        predictButton.classList.remove('btn-loading');
+        predictButton.innerHTML = '<span class="btn-icon">✨</span> Analyze Sentiment';
     }
-});
+}
 
+function showLoading() {
+    loadingSpinner.style.display = 'flex';
+    loadingSpinner.classList.add('visible');
+}
 
-// Predict button clicked
-predictButton.addEventListener('click', function() {
-    predictSentiment();
-});
+function hideLoading() {
+    loadingSpinner.classList.remove('visible');
+    loadingSpinner.style.display = 'none';
+}
 
+function showResults() {
+    resultsContainer.style.display = 'grid';
+    requestAnimationFrame(() => {
+        resultsContainer.classList.add('visible');
+    });
 
-// Allow prediction with Enter key in textarea
-reviewText.addEventListener('keydown', function(event) {
-    // Ctrl+Enter or Cmd+Enter to submit
+    setTimeout(() => {
+        resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+}
+
+function hideResults() {
+    resultsContainer.classList.remove('visible');
+    resultsContainer.style.display = 'none';
+}
+
+function showError(message) {
+    errorMessage.textContent = message;
+    errorMessage.style.display = 'block';
+    errorMessage.classList.add('visible');
+
+    setTimeout(() => {
+        errorMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
+}
+
+function hideError() {
+    errorMessage.classList.remove('visible');
+    errorMessage.style.display = 'none';
+}
+
+function resetResultView() {
+    sentimentCard.classList.remove('positive', 'negative');
+    sentimentIcon.textContent = '⏳';
+    sentimentBadge.textContent = 'Waiting';
+    confidenceValue.textContent = '0%';
+    confidenceRing.style.setProperty('--confidence', '0');
+    summaryText.textContent = 'Your result will appear here after prediction.';
+    highlightedReview.innerHTML = '';
+}
+
+function animateConfidence(targetPercent) {
+    let current = 0;
+    const duration = 900;
+    const start = performance.now();
+
+    function step(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        current = Math.round(targetPercent * progress);
+
+        confidenceValue.textContent = `${current}%`;
+        confidenceRing.style.setProperty('--confidence', current);
+
+        if (progress < 1) {
+            requestAnimationFrame(step);
+        }
+    }
+
+    requestAnimationFrame(step);
+}
+
+function displayResults(result) {
+    const sentiment = result.sentiment;
+    const confidence = Math.max(0, Math.min(1, result.confidence));
+    const confidencePercent = Math.round(confidence * 100);
+
+    resetResultView();
+
+    if (sentiment === 'positive') {
+        sentimentCard.classList.add('positive');
+        sentimentIcon.textContent = '😊';
+        sentimentBadge.textContent = 'POSITIVE';
+        summaryText.textContent = 'The model found a positive overall tone in your review.';
+    } else if (sentiment === 'negative') {
+        sentimentCard.classList.add('negative');
+        sentimentIcon.textContent = '😞';
+        sentimentBadge.textContent = 'NEGATIVE';
+        summaryText.textContent = 'The model found a negative overall tone in your review.';
+    } else {
+        sentimentIcon.textContent = '⚪';
+        sentimentBadge.textContent = 'UNKNOWN';
+        summaryText.textContent = 'No strong sentiment was detected.';
+    }
+
+    animateConfidence(confidencePercent);
+    highlightedReview.innerHTML = result.highlighted_text || '';
+    showResults();
+}
+
+async function predictSentiment() {
+    const review = reviewText.value.trim();
+
+    if (!review) {
+        showError('Please enter a review');
+        return;
+    }
+
+    if (review.length < 10) {
+        showError('Review must be at least 10 characters');
+        return;
+    }
+
+    hideError();
+    hideResults();
+    showLoading();
+    setButtonState(true);
+
+    try {
+        const response = await fetch('/api/predict', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ review })
+        });
+
+        const result = await response.json();
+
+        hideLoading();
+        setButtonState(false);
+
+        if (result.success) {
+            displayResults(result);
+        } else {
+            showError(result.error || 'Prediction failed');
+        }
+    } catch (error) {
+        hideLoading();
+        setButtonState(false);
+        showError('Connection error');
+    }
+}
+
+predictButton.addEventListener('click', predictSentiment);
+
+reviewText.addEventListener('keydown', function (event) {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         predictSentiment();
     }
 });
 
-
-// ===== FUNCTIONS =====
-
-/**
- * Load movie details from server
- * 
- * @param {number} movieId - Movie ID to load
- */
-function loadMovieDetails(movieId) {
-    // Fetch movie details from API
-    fetch(`/api/movie/${movieId}`)
-        .then(response => response.json())
-        .then(data => {
-            // Display movie information
-            document.getElementById('movieTitle').textContent = data.title;
-            document.getElementById('movieYear').textContent = data.year;
-            document.getElementById('movieRating').textContent = data.rating.toFixed(1);
-            
-            // Show movie info section with animation
-            movieInfo.style.display = 'block';
-            movieInfo.style.animation = 'slideDown 0.5s ease-in';
-        })
-        .catch(error => {
-            console.error('Error loading movie:', error);
-            showError('Could not load movie details');
-        });
-}
-
-
-/**
- * Make prediction API call
- * 
- * Steps:
- * 1. Validate review text
- * 2. Show loading spinner
- * 3. Send to server
- * 4. Display results
- */
-function predictSentiment() {
-    // Get review text
-    const review = reviewText.value.trim();
-    
-    // Validate
-    if (!review) {
-        showError('Please enter a review');
-        return;
-    }
-    
-    if (review.length < 10) {
-        showError('Review must be at least 10 characters long');
-        return;
-    }
-    
-    // Show loading and hide results
-    hideResults();
-    showLoading();
+clearButton.addEventListener('click', function () {
+    reviewText.value = '';
     hideError();
-    
-    // Prepare data
-    const data = {
-        review: review,
-        movie_id: movieSelect.value
-    };
-    
-    // Send prediction request
-    fetch('/api/predict', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-    })
-    .then(response => response.json())
-    .then(result => {
-        hideLoading();
-        
-        if (result.success) {
-            // Display prediction results
-            displayResults(result);
-        } else {
-            // Show error message from server
-            showError(result.error || 'Prediction failed');
-        }
-    })
-    .catch(error => {
-        hideLoading();
-        console.error('Error:', error);
-        showError('Connection error. Please try again.');
-    });
-}
-
-
-/**
- * Display prediction results
- * 
- * @param {object} result - Result from server
- */
-function displayResults(result) {
-    const sentiment = result.sentiment;
-    const overall_sentiment = result.overall_sentiment || result.sentiment; // Use overall_sentiment if available
-    const confidence = result.confidence;
-    
-    // Display sentiment with emoji and color
-    const sentimentDisplay = document.getElementById('sentimentDisplay');
-    let borderColor = '#27ae60';
-    
-    if (overall_sentiment === 'positive') {
-        sentimentDisplay.innerHTML = `
-            <span class="sentiment-label positive">
-                😊 POSITIVE
-            </span>
-        `;
-        borderColor = '#27ae60';
-    } else if (overall_sentiment === 'negative') {
-        sentimentDisplay.innerHTML = `
-            <span class="sentiment-label negative">
-                😞 NEGATIVE
-            </span>
-        `;
-        borderColor = '#e74c3c';
-    } else if (overall_sentiment === 'neutral') {
-        sentimentDisplay.innerHTML = `
-            <span class="sentiment-label neutral">
-                😐 NEUTRAL / MIXED
-            </span>
-        `;
-        borderColor = '#f39c12';
-    }
-    
-    document.getElementById('sentimentCard').style.borderLeft = `5px solid ${borderColor}`;
-    
-    // Display confidence bar
-    const confidencePercent = Math.min(confidence * 100, 100);
-    const confidenceFill = document.getElementById('confidenceFill');
-    confidenceFill.style.width = confidencePercent + '%';
-    document.getElementById('confidenceText').innerHTML = 
-        `Confidence: <strong>${confidencePercent.toFixed(1)}%</strong>`;
-    
-    // Display positive words
-    displayWordList('positiveWordsList', result.positive_words, 'positive');
-    document.getElementById('positiveCount').textContent = result.positive_count;
-    
-    // Display negative words
-    displayWordList('negativeWordsList', result.negative_words, 'negative');
-    document.getElementById('negativeCount').textContent = result.negative_count;
-    
-    // Display highlighted text
-    document.getElementById('highlightedReview').innerHTML = result.highlighted_text;
-    
-    // Show results with animation
-    showResults();
-}
-
-
-/**
- * Display word list
- * 
- * @param {string} containerId - ID of container element
- * @param {array} words - List of words to display
- * @param {string} type - 'positive' or 'negative'
- */
-function displayWordList(containerId, words, type) {
-    const container = document.getElementById(containerId);
-    
-    if (words.length === 0) {
-        container.innerHTML = '<p style="color: #999; font-style: italic;">No words found</p>';
-        return;
-    }
-    
-    // Create word tags
-    const wordTags = words.map(word => 
-        `<span class="word-tag">${word}</span>`
-    ).join('');
-    
-    container.innerHTML = wordTags;
-}
-
-
-/**
- * Show loading spinner
- */
-function showLoading() {
-    loadingSpinner.style.display = 'block';
-    loadingSpinner.style.animation = 'fadeIn 0.5s ease-in';
-}
-
-
-/**
- * Hide loading spinner
- */
-function hideLoading() {
-    loadingSpinner.style.display = 'none';
-}
-
-
-/**
- * Show results container
- */
-function showResults() {
-    resultsContainer.style.display = 'block';
-    resultsContainer.style.animation = 'fadeIn 0.6s ease-in';
-    
-    // Scroll to results
-    setTimeout(() => {
-        resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
-}
-
-
-/**
- * Hide results container
- */
-function hideResults() {
-    resultsContainer.style.display = 'none';
-}
-
-
-/**
- * Show error message
- * 
- * @param {string} message - Error message to display
- */
-function showError(message) {
-    errorMessage.textContent = message;
-    errorMessage.style.display = 'block';
-    errorMessage.style.animation = 'slideDown 0.5s ease-in';
-}
-
-
-/**
- * Hide error message
- */
-function hideError() {
-    errorMessage.style.display = 'none';
-}
-
-
-// ===== INITIALIZATION =====
-
-// Run when page loads
-document.addEventListener('DOMContentLoaded', function() {
-    console.log('✓ Sentiment analysis page loaded');
-    
-    // Set initial focus
+    hideResults();
+    resetResultView();
     reviewText.focus();
-    
-    // Add keyboard shortcut hint
-    reviewText.title = 'Tip: Press Ctrl+Enter to analyze';
 });
 
+sampleButtons.forEach((button) => {
+    button.addEventListener('click', function () {
+        reviewText.value = this.dataset.sample || '';
+        reviewText.focus();
+        hideError();
+    });
+});
 
-// ===== UTILITY FUNCTIONS =====
-
-/**
- * Format number with commas
- * 
- * @param {number} num - Number to format
- * @returns {string} Formatted number
- */
-function formatNumber(num) {
-    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-
-
-/**
- * Debounce function for performance
- * 
- * @param {function} func - Function to debounce
- * @param {number} delay - Delay in milliseconds
- * @returns {function} Debounced function
- */
-function debounce(func, delay) {
-    let timeoutId;
-    return function(...args) {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => func(...args), delay);
-    };
-}
+document.addEventListener('DOMContentLoaded', function () {
+    reviewText.focus();
+    resetResultView();
+});
