@@ -17,5 +17,5 @@ Werkzeug
 matplotlib
 seaborn
 
-# WSGI Server for production (optional)
-# gunicorn==21.2.0
+# WSGI Server for production 
+gunicorn==21.2.0

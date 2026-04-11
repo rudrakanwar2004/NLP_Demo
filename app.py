@@ -1,6 +1,8 @@
 # FLASK WEB APPLICATION
 # This file creates the web interface
 
+import os
+
 from flask import Flask, render_template, request, jsonify
 from src.predict import load_model_and_vectorizer, predict_sentiment
 from src.explain import explain_prediction
@@ -91,10 +93,5 @@ def predict():
 
 
 if __name__ == '__main__':
-    print("\n" + "="*60)
-    print("SENTIMENT ANALYSIS WEB APP")
-    print("="*60)
-    print("\nServer running at: http://localhost:5000")
-    print("Press Ctrl+C to stop\n")
-    
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
