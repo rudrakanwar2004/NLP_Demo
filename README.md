@@ -1,6 +1,16 @@
-## 🎬 Movie Review Sentiment Analysis System
+# 🎬 Movie Review Sentiment Analysis System
 
-### 📌 About the Project
+## 🌐 Live Demo
+
+You can try the project here:
+
+```bash
+https://movie-sentiment-analyzer-ie2r.onrender.com/
+```
+
+---
+
+## 📌 About the Project
 
 This project is a **Machine Learning based Sentiment Analysis System**.
 
@@ -9,6 +19,7 @@ It takes a movie review as input and:
 * predicts whether the review is **positive or negative**
 * shows **confidence of prediction**
 * highlights **important words responsible for the result**
+* explains **which words influence the prediction**
 
 ---
 
@@ -163,9 +174,20 @@ Output:
 * modern animated UI
 * gradient background
 * loading spinner
-* confidence bar / circle
+* confidence indicator
 * word highlighting
 * smooth animations
+* responsive layout
+
+---
+
+## 🌐 Deployment
+
+Project is deployed using **Render**:
+
+```
+http://movie-sentiment-analyzer-ie2r.onrender.com/
+```
 
 ---
 
@@ -191,7 +213,7 @@ python -m nltk.downloader punkt stopwords wordnet omw-1.4
 
 Change in `app.py`:
 
-```bash
+```python
 app.run(port=5001)
 ```
 
@@ -232,5 +254,4 @@ This project shows how Machine Learning can be used to:
 * understand user opinions
 * classify text data
 * provide explainable results
-
----
+* visualize important words influencing prediction
