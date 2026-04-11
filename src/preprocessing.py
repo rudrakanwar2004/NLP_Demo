@@ -15,9 +15,13 @@ nltk.download('stopwords', quiet=True)
 nltk.download('wordnet', quiet=True)
 nltk.download('omw-1.4', quiet=True)
 
-# Create global objects (faster than recreating every time)
+# Create global objects
 lemmatizer = WordNetLemmatizer()
-stop_words = set(stopwords.words('english'))
+
+# IMPORTANT: keep negation words
+stop_words = set(stopwords.words('english')) - {
+    'not', 'no', 'nor', "n't", 'never'
+}
 
 
 def clean_text(text):
@@ -27,10 +31,11 @@ def clean_text(text):
     Steps:
     1. Remove HTML tags
     2. Convert to lowercase
-    3. Remove punctuation and numbers
-    4. Tokenize
-    5. Remove stopwords
-    6. Lemmatize words
+    3. Remove punctuation
+    4. Remove numbers
+    5. Tokenize
+    6. Remove stopwords (except negations)
+    7. Lemmatize words
     """
     
     if pd.isna(text) or text is None:
@@ -38,7 +43,7 @@ def clean_text(text):
     
     text = str(text)
     
-    # Remove HTML tags like <br />
+    # Remove HTML tags
     text = re.sub(r'<[^>]+>', ' ', text)
     
     # Convert to lowercase
@@ -50,19 +55,22 @@ def clean_text(text):
     # Remove numbers
     text = re.sub(r'\d+', ' ', text)
     
-    # Tokenize (safe fallback)
+    # Tokenize
     try:
         words = word_tokenize(text)
     except:
         words = text.split()
     
-    # Remove stopwords
-    words = [word for word in words if word not in stop_words]
+    # Remove stopwords but keep negations
+    words = [w for w in words if w not in stop_words]
     
-    # Lemmatize (convert words to base form)
-    words = [lemmatizer.lemmatize(word) for word in words]
+    # Lemmatize
+    words = [lemmatizer.lemmatize(w) for w in words]
     
-    # Join back into sentence
+    # Remove very short words (optional but helpful)
+    words = [w for w in words if len(w) > 2]
+    
+    # Join back
     cleaned_text = ' '.join(words)
     
     # Remove extra spaces
@@ -84,7 +92,7 @@ def load_and_preprocess_data(csv_file_path):
     
     print("\nCleaning reviews...")
     
-    # Apply cleaning function to all reviews
+    # Clean reviews
     df['review'] = df['review'].apply(clean_text)
     
     reviews = df['review'].values

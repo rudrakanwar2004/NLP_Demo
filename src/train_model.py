@@ -4,11 +4,12 @@
 import os
 import pickle
 import numpy as np
+import pandas as pd
+
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
-import pandas as pd
 
 from preprocessing import load_and_preprocess_data
 
@@ -29,6 +30,27 @@ def create_vectorizer():
     )
     
     return vectorizer
+
+
+def show_top_words(model, vectorizer, top_n=10):
+    """
+    Show most important positive and negative words
+    Useful for debugging explainable AI
+    """
+    
+    feature_names = vectorizer.get_feature_names_out()
+    coefficients = model.coef_[0]
+    
+    top_positive = np.argsort(coefficients)[-top_n:]
+    top_negative = np.argsort(coefficients)[:top_n]
+    
+    print("\nTop Positive Words:")
+    for i in reversed(top_positive):
+        print(f"  {feature_names[i]}")
+    
+    print("\nTop Negative Words:")
+    for i in top_negative:
+        print(f"  {feature_names[i]}")
 
 
 def train_model(reviews, sentiments):
@@ -70,11 +92,9 @@ def train_model(reviews, sentiments):
     print("-"*60)
     
     model = LogisticRegression(
-        max_iter=1000,
-        random_state=42,
-        C=1.0,
-        solver='liblinear',
-        class_weight='balanced'
+        max_iter=2000,
+        solver='lbfgs',
+        random_state=42
     )
     
     model.fit(X_train, y_train)
@@ -88,7 +108,6 @@ def train_model(reviews, sentiments):
     recall = recall_score(y_test, y_pred, pos_label='positive')
     f1 = f1_score(y_test, y_pred, pos_label='positive')
     
-    # Correct label order
     labels = ['positive', 'negative']
     conf_matrix = confusion_matrix(y_test, y_pred, labels=labels)
     
@@ -98,7 +117,7 @@ def train_model(reviews, sentiments):
     print(f"  Recall:    {recall:.4f}")
     print(f"  F1 Score:  {f1:.4f}")
     
-    print(f"\nConfusion Matrix (rows = actual, cols = predicted):")
+    print(f"\nConfusion Matrix:")
     print(f"            Pred_Pos   Pred_Neg")
     print(f"Actual_Pos     {conf_matrix[0][0]}         {conf_matrix[0][1]}")
     print(f"Actual_Neg     {conf_matrix[1][0]}         {conf_matrix[1][1]}")
@@ -106,6 +125,9 @@ def train_model(reviews, sentiments):
     print("\n" + "="*60)
     print(f"✓ Model Accuracy: {accuracy:.4f}")
     print("="*60)
+    
+    # Show important words (Explainable AI)
+    show_top_words(model, vectorizer)
     
     return {
         'model': model,

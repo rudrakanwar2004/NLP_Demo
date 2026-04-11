@@ -34,18 +34,6 @@ def predict_sentiment(text, model, vectorizer):
     2. Convert text to numbers
     3. Predict sentiment
     4. Get confidence score
-    
-    Args:
-        text: user input review
-        model: trained Logistic Regression model
-        vectorizer: fitted CountVectorizer
-        
-    Returns:
-        dict: {
-            'sentiment': 'positive' or 'negative',
-            'confidence': float,
-            'probabilities': {'positive': x, 'negative': y}
-        }
     """
     
     # Handle empty input
@@ -56,27 +44,32 @@ def predict_sentiment(text, model, vectorizer):
             'probabilities': {'positive': 0.0, 'negative': 0.0}
         }
     
-    # Clean the review text
+    # Clean text
     cleaned_text = clean_text(text)
     
-    # Convert text into numbers using vectorizer
+    # Convert to vector
     text_vector = vectorizer.transform([cleaned_text])
     
     # Predict sentiment
     prediction = model.predict(text_vector)[0]
     
-    # Get probability scores
+    # Get probabilities
     probabilities = model.predict_proba(text_vector)[0]
     
-    # Map probabilities correctly to labels
-    class_labels = model.classes_
-    prob_dict = dict(zip(class_labels, probabilities))
+    # Get class labels (['negative','positive'])
+    classes = model.classes_
     
-    # Get confidence for predicted class
+    # Convert to dictionary
+    prob_dict = {
+        classes[i]: float(probabilities[i])
+        for i in range(len(classes))
+    }
+    
+    # Confidence of predicted class
     confidence = prob_dict[prediction]
     
     return {
         'sentiment': prediction,
-        'confidence': confidence,
+        'confidence': float(confidence),
         'probabilities': prob_dict
     }
